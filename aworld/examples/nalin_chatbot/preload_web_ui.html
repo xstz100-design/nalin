@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nalin Customer Preload System - Customer Preload Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .template-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .template-card {
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .template-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .template-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .template-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .template-card.active {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #f5f7ff 0%, #fff 100%);
+        }
+
+        .template-card.active::before {
+            transform: scaleX(1);
+        }
+
+        .template-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .template-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .template-desc {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .form-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .form-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group small {
+            display: block;
+            color: #999;
+            margin-top: 5px;
+            font-size: 0.85em;
+        }
+
+        .preview-section {
+            background: linear-gradient(135deg, #f5f7ff 0%, #fff 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            border: 2px dashed #667eea;
+        }
+
+        .preview-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .preview-message {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .preview-context {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .sessions-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .sessions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .sessions-header h2 {
+            color: #333;
+            font-size: 1.8em;
+        }
+
+        .stats-badges {
+            display: flex;
+            gap: 15px;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .session-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .session-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .session-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+
+        .session-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .session-id {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .session-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .detail-item {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #444;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.success {
+            border-left: 4px solid #4caf50;
+        }
+
+        .toast.error {
+            border-left: 4px solid #f44336;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌸 Nalin Customer Preload System</h1>
+            <p>Customer Preload Manager - Start every conversation from the best state</p>
+        </div>
+
+        <div class="main-card">
+            <h2 style="margin-bottom: 20px; color: #333;">Select Preset Template</h2>
+            <div class="template-selector">
+                <div class="template-card" data-template="digitech" onclick="selectTemplate('digitech')">
+                    <div class="template-icon">🏢</div>
+                    <div class="template-title">DigiTech Conference</div>
+                    <div class="template-desc">
+                        For invited B2B clients in the tech industry<br>
+                        • Invitation already sent<br>
+                        • Professional tech background<br>
+                        • Singapore/India speakers
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="wedding" onclick="selectTemplate('wedding')">
+                    <div class="template-icon">💐</div>
+                    <div class="template-title">Wedding Floral Decoration</div>
+                    <div class="template-desc">
+                        For individual clients planning weddings<br>
+                        • Instagram/Social media<br>
+                        • Wedding flowers and decorations<br>
+                        • Friendly and warm atmosphere
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="cold" onclick="selectTemplate('cold')">
+                    <div class="template-icon">🎯</div>
+                    <div class="template-title">Cold Outreach</div>
+                    <div class="template-desc">
+                        For first-time contact with potential clients<br>
+                        • LinkedIn/Cold contact<br>
+                        • Only know industry/source<br>
+                        • Cautious probing strategy
+                    </div>
+                </div>
+
+                <div class="template-card" data-template="custom" onclick="selectTemplate('custom')">
+                    <div class="template-icon">⚙️</div>
+                    <div class="template-title">Custom Configuration</div>
+                    <div class="template-desc">
+                        Fully customize all parameters<br>
+                        • Custom event types<br>
+                        • Flexible field configuration<br>
+                        • Advanced option control
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" id="formSection" style="display: none;">
+                <h3>📝 Customer Information</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Customer ID *</label>
+                        <input type="text" id="userId" placeholder="e.g.: customer_001" required>
+                        <small>Unique identifier for CRM system matching</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="customerName" placeholder="e.g.: Rajesh Kumar">
+                        <small>Customer full name (optional)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" id="company" placeholder="e.g.: TechVision India">
+                    </div>
+                    <div class="form-group">
+                        <label>Industry</label>
+                        <select id="industry">
+                            <option value="">Unknown</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Manufacturing">Manufacturing</option>
+                            <option value="E-commerce">E-commerce</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Education">Education</option>
+                            <option value="Retail">Retail</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Job Title</label>
+                        <input type="text" id="jobTitle" placeholder="e.g.: CTO">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email" placeholder="e.g.: rajesh@company.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="phone" placeholder="e.g.: +91-98765-43210">
+                    </div>
+                    <div class="form-group">
+                        <label>City</label>
+                        <input type="text" id="city" placeholder="e.g.: Mumbai">
+                    </div>
+                </div>
+
+                <div id="eventSection" style="display: none;">
+                    <h3 style="margin-top: 30px;">🎪 Event Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Event Type</label>
+                            <select id="eventType">
+                                <option value="DIGITECH_ASEAN">DigiTech ASEAN Conference</option>
+                                <option value="WEDDING_EVENT">Wedding Event</option>
+                                <option value="CORPORATE_EVENT">Corporate Event</option>
+                                <option value="TECH_CONFERENCE">Tech Conference</option>
+                                <option value="NETWORKING">Networking Event</option>
+                                <option value="CUSTOM">Custom</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Event Name</label>
+                            <input type="text" id="eventName" placeholder="e.g.: DigiTech ASEAN Thailand 2025">
+                        </div>
+                        <div class="form-group">
+                            <label>Event Date</label>
+                            <input type="date" id="eventDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Event Location</label>
+                            <input type="text" id="eventLocation" placeholder="e.g.: Bangkok">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Event Highlights</label>
+                        <textarea id="eventHighlights" placeholder="One highlight per line, e.g.:&#10;500+ tech leaders&#10;AI & Cloud workshops&#10;Networking dinner"></textarea>
+                        <small>One highlight per line</small>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="invitationSent" style="width: auto; margin-right: 10px;">
+                            Invitation Sent
+                        </label>
+                    </div>
+                </div>
+
+                <div class="preview-section">
+                    <h3>👁️ Preview</h3>
+                    <div class="preview-message" id="previewMessage">
+                        Select a template and fill in the information to preview Nalin's opening message...
+                    </div>
+                    <details>
+                        <summary style="cursor: pointer; color: #667eea; font-weight: 600; margin-bottom: 10px;">
+                            View Full Configuration (JSON)
+                        </summary>
+                        <pre class="preview-context" id="previewContext">{}</pre>
+                    </details>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="createSession()">
+                        <span id="createBtnText">🚀 Create Session</span>
+                        <span id="createBtnLoading" style="display: none;" class="loading"></span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="updatePreview()">
+                        🔄 Refresh Preview
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        ↩️ Reset Form
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sessions-panel">
+            <div class="sessions-header">
+                <h2>📋 Created Sessions</h2>
+                <div class="stats-badges">
+                    <span class="badge">Total: <span id="totalSessions">0</span></span>
+                    <span class="badge">Today: <span id="todaySessions">0</span></span>
+                </div>
+            </div>
+            <div id="sessionsList" class="session-list">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <p>No sessions created yet<br>Select a template to get started!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">
+        <div id="toastMessage"></div>
+    </div>
+
+    <script>
+        let currentTemplate = null;
+        let sessions = [];
+
+        // Select template
+        function selectTemplate(template) {
+            currentTemplate = template;
+            
+            // 更新视觉状态
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelector(`[data-template="${template}"]`).classList.add('active');
+            
+            // 显示表单
+            document.getElementById('formSection').style.display = 'block';
+            
+            // 根据模板预填充
+            if (template === 'digitech') {
+                document.getElementById('industry').value = 'Technology';
+                document.getElementById('eventType').value = 'DIGITECH_ASEAN';
+                document.getElementById('eventName').value = 'DigiTech ASEAN Thailand 2025';
+                document.getElementById('eventDate').value = '2025-03-15';
+                document.getElementById('eventLocation').value = 'Bangkok, Thailand';
+                document.getElementById('eventHighlights').value = 'AI & Cloud speakers from Singapore/India\nNetworking with 500+ tech leaders\nFree exhibition pass';
+                document.getElementById('invitationSent').checked = true;
+                document.getElementById('eventSection').style.display = 'block';
+            } else if (template === 'wedding') {
+                document.getElementById('industry').value = '';
+                document.getElementById('eventType').value = 'WEDDING_EVENT';
+                document.getElementById('eventName').value = 'Wedding Flower & Decoration';
+                document.getElementById('eventSection').style.display = 'none';
+            } else if (template === 'cold') {
+                document.getElementById('eventSection').style.display = 'none';
+                // 清空大部分字段
+                document.getElementById('customerName').value = '';
+                document.getElementById('company').value = '';
+                document.getElementById('email').value = '';
+                document.getElementById('phone').value = '';
+            } else {
+                document.getElementById('eventSection').style.display = 'block';
+            }
+            
+            updatePreview();
+        }
+
+        // Update preview
+        function updatePreview() {
+            if (!currentTemplate) return;
+            
+            const config = buildConfig();
+            const openingMessage = generateOpeningMessage(config);
+            
+            document.getElementById('previewMessage').textContent = openingMessage;
+            document.getElementById('previewContext').textContent = JSON.stringify(config, null, 2);
+        }
+
+        // Build configuration
+        function buildConfig() {
+            const userId = document.getElementById('userId').value || 'user_' + Date.now();
+            const name = document.getElementById('customerName').value;
+            const company = document.getElementById('company').value;
+            const industry = document.getElementById('industry').value;
+            
+            const config = {
+                template: currentTemplate,
+                user_id: userId,
+                customer_info: {
+                    name: name || null,
+                    company: company || null,
+                    industry: industry || null,
+                    job_title: document.getElementById('jobTitle').value || null,
+                    email: document.getElementById('email').value || null,
+                    phone: document.getElementById('phone').value || null,
+                    city: document.getElementById('city').value || null
+                }
+            };
+            
+            if (document.getElementById('eventSection').style.display !== 'none') {
+                const highlights = document.getElementById('eventHighlights').value
+                    .split('\n')
+                    .filter(h => h.trim());
+                    
+                config.event = {
+                    event_type: document.getElementById('eventType').value,
+                    event_name: document.getElementById('eventName').value,
+                    event_date: document.getElementById('eventDate').value,
+                    event_location: document.getElementById('eventLocation').value,
+                    event_highlights: highlights,
+                    invitation_sent: document.getElementById('invitationSent').checked
+                };
+            }
+            
+            return config;
+        }
+
+        // Generate opening message preview
+        function generateOpeningMessage(config) {
+            const name = config.customer_info.name;
+            const company = config.customer_info.company;
+            const event = config.event;
+            
+            if (currentTemplate === 'digitech') {
+                if (name && event?.invitation_sent) {
+                    return `Hi ${name}! 😊 I'm Nalin from Bangkok. I sent you our ${event.event_name} invitation earlier, did you get a chance to check it out?`;
+                } else if (name) {
+                    return `Hi ${name}! 😊 I'm Nalin from Bangkok. I organize tech events and thought you might be interested in our upcoming DigiTech conference!`;
+                } else {
+                    return `Hey! 😊 I'm Nalin from Bangkok. I help organize the DigiTech ASEAN conference. Are you in the tech industry?`;
+                }
+            } else if (currentTemplate === 'wedding') {
+                if (name) {
+                    return `Hi ${name}! 😊 I'm Nalin, I run a flower business here in Bangkok 🌸 We also help organize wedding decorations. How's your day going?`;
+                } else {
+                    return `Hi! 😊 I'm Nalin from Bangkok. I work with flowers and wedding decorations 🌸 Are you planning something special?`;
+                }
+            } else if (currentTemplate === 'cold') {
+                const industry = config.customer_info.industry;
+                if (industry && industry !== '') {
+                    return `Hey! 😊 I'm Nalin from Bangkok. I saw you're in ${industry} - I organize events and business networking in this space. Mind if I ask what you do?`;
+                } else {
+                    return `Hi! 😊 I'm Nalin from Bangkok. I organize business events here. What kind of work do you do?`;
+                }
+            } else {
+                return `Hi${name ? ' ' + name : ''}! 😊 I'm Nalin from Bangkok. ${event?.event_name ? `I wanted to tell you about our ${event.event_name}. ` : ''}How's everything going?`;
+            }
+        }
+
+        // Create session
+        async function createSession() {
+            const config = buildConfig();
+            
+            if (!config.user_id) {
+                showToast('Please enter Customer ID', 'error');
+                return;
+            }
+            
+            // 显示加载状态
+            document.getElementById('createBtnText').style.display = 'none';
+            document.getElementById('createBtnLoading').style.display = 'inline-block';
+            
+            try {
+                // Simulate API call (should call backend API in production)
+                await new Promise(resolve => setTimeout(resolve, 800));
+                
+                const session = {
+                    session_id: 'sess_' + Math.random().toString(36).substr(2, 16),
+                    user_id: config.user_id,
+                    customer_name: config.customer_info.name || 'Unnamed Customer',
+                    company: config.customer_info.company || 'Unknown',
+                    template: currentTemplate,
+                    created_at: new Date().toISOString(),
+                    opening_message: generateOpeningMessage(config)
+                };
+                
+                sessions.unshift(session);
+                saveToLocalStorage();
+                renderSessions();
+                
+                showToast('✅ Session created successfully!', 'success');
+                
+                // Optional: reset form
+                // resetForm();
+                
+            } catch (error) {
+                showToast('❌ Creation failed: ' + error.message, 'error');
+            } finally {
+                document.getElementById('createBtnText').style.display = 'inline';
+                document.getElementById('createBtnLoading').style.display = 'none';
+            }
+        }
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('formSection').style.display = 'none';
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            currentTemplate = null;
+            
+            // Clear all inputs
+            document.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"], textarea').forEach(input => {
+                input.value = '';
+            });
+            document.querySelectorAll('select').forEach(select => {
+                select.selectedIndex = 0;
+            });
+            document.getElementById('invitationSent').checked = false;
+        }
+
+        // Render session list
+        function renderSessions() {
+            const container = document.getElementById('sessionsList');
+            
+            if (sessions.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>No sessions created yet<br>Select a template to get started!</p>
+                    </div>
+                `;
+                document.getElementById('totalSessions').textContent = '0';
+                document.getElementById('todaySessions').textContent = '0';
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            const todayCount = sessions.filter(s => 
+                new Date(s.created_at).toDateString() === today
+            ).length;
+            
+            document.getElementById('totalSessions').textContent = sessions.length;
+            document.getElementById('todaySessions').textContent = todayCount;
+            
+            container.innerHTML = sessions.map(session => `
+                <div class="session-item">
+                    <div class="session-header">
+                        <div>
+                            <div class="session-name">${session.customer_name}</div>
+                            <div class="session-id">${session.session_id}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="background: #667eea; color: white; padding: 4px 12px; border-radius: 12px; font-size: 0.85em;">
+                                ${getTemplateLabel(session.template)}
+                            </span>
+                        </div>
+                    </div>
+                    <div style="color: #666; font-size: 0.95em; margin: 10px 0; font-style: italic;">
+                        "${session.opening_message}"
+                    </div>
+                    <div class="session-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Company:</span> ${session.company}
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">User ID:</span> ${session.user_id}
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Created:</span> ${new Date(session.created_at).toLocaleString('en-US')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getTemplateLabel(template) {
+            const labels = {
+                'digitech': 'DigiTech Conference',
+                'wedding': 'Wedding Client',
+                'cold': 'Cold Outreach',
+                'custom': 'Custom'
+            };
+            return labels[template] || template;
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Local storage
+        function saveToLocalStorage() {
+            localStorage.setItem('nalin_sessions', JSON.stringify(sessions));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('nalin_sessions');
+            if (saved) {
+                sessions = JSON.parse(saved);
+                renderSessions();
+            }
+        }
+
+        // Listen for input changes to update preview in real-time
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            
+            const inputs = document.querySelectorAll('input, select, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    if (currentTemplate) {
+                        updatePreview();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

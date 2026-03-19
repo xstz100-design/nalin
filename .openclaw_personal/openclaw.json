@@ -1,0 +1,42 @@
+{
+  "agents": {
+    "defaults": {
+      "model": "ollama/qwen2.5-coder:7b",
+      "temperature": 0.7,
+      "systemPrompt": "你是一个专业的 AI 助手，使用中文回答问题。"
+    }
+  },
+  "models": {
+    "ollama/qwen2.5-coder:7b": {
+      "endpoint": "http://127.0.0.1:11434/v1",
+      "apiKey": "ollama"
+    }
+  },
+  "browser": {
+    "enabled": true,
+    "type": "connect",
+    "endpoint": "http://127.0.0.1:9222",
+    "headless": false,
+    "userDataDir": null,
+    "args": []
+  },
+  "gateway": {
+    "mode": "local",
+    "bind": "127.0.0.1",
+    "port": 18789,
+    "timeout": 30000,
+    "keepAlive": true
+  },
+  "proxy": {
+    "enabled": true,
+    "type": "socks5",
+    "host": "127.0.0.1",
+    "port": 10001
+  },
+  "whatsapp": {
+    "enabled": true,
+    "autoReply": true,
+    "scanInterval": 5000,
+    "sessionName": "personal"
+  }
+}

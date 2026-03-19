@@ -1,0 +1,15 @@
+{
+  "session_id": "session_impl_test_1769850909_7b644019_20260131161511",
+  "user_id": "impl_test_1769850909",
+  "created_at": "2026-01-31T16:15:11.197266",
+  "last_activity": "2026-01-31T16:15:21.264942",
+  "conversation_count": 1,
+  "is_active": false,
+  "metadata": {},
+  "user_profile": {
+    "name": null,
+    "city": "Unknown",
+    "industry": "Unknown",
+    "relationship_status": "initial_contact"
+  }
+}

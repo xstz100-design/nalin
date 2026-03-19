@@ -1,0 +1,19 @@
+# Nalin Web API 依赖包
+
+# Web 框架
+fastapi>=0.104.1
+uvicorn[standard]>=0.24.0
+pydantic>=2.5.0
+
+# 异步支持
+aioconsole>=0.6.2
+
+# CORS 支持
+python-multipart>=0.0.6
+
+# 已有的 AWorld 依赖
+# （这些应该已经通过 setup.py 安装）
+# openai
+# anthropic
+# langchain
+# ...

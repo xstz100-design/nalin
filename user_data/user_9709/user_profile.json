@@ -1,0 +1,19 @@
+{
+  "name": null,
+  "email": null,
+  "phone_number": null,
+  "location": null,
+  "city": "Unknown",
+  "industry": "Unknown",
+  "business": null,
+  "export_status": null,
+  "own_brand": null,
+  "interest_in_exhibition": null,
+  "relationship_status": "initial_contact",
+  "last_interaction_summary": null,
+  "trust_level": 0,
+  "conversation_stage": null,
+  "interests": null,
+  "disinterested_events": [],
+  "interested_topics": []
+}

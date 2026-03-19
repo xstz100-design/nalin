@@ -1,0 +1,189 @@
+/**
+ * 模块三：本地大模型通信层 (LLM Client)
+ * 
+ * 功能说明：
+ * 1. 打通 Docker 容器与宿主机 Nalin 模型的通信
+ * 2. 封装 LLM API 请求逻辑
+ * 3. 处理超时和错误，避免阻塞 Bot 进程
+ * 
+ * 技术方案：
+ * - 使用 axios 发送 HTTP 请求
+ * - 通过 host.docker.internal 访问宿主机
+ * - 30 秒超时保护
+ * - Prompt 封装适配 Nalin 模型格式
+ */
+
+const axios = require('axios');
+
+class LLMClient {
+    constructor(apiUrl, timeout = 30000) {
+        // 从环境变量读取 LLM API 地址，默认使用 host.docker.internal
+        this.apiUrl = apiUrl || process.env.LLM_API_URL || 'http://host.docker.internal:11434/api/generate';
+        this.timeout = timeout;
+        this.fallbackMessage = '抱歉，AI 助手暂时繁忙，请稍后再试。';
+
+        console.log(`🤖 [LLM 客户端] 已连接到: ${this.apiUrl}`);
+        console.log(`⏱️  [LLM 客户端] 超时设置: ${this.timeout / 1000} 秒`);
+    }
+
+    /**
+     * 查询 LLM 并获取回复
+     * @param {string} userMessage - 用户消息
+     * @param {string} systemPrompt - 系统提示词 (可选)
+     * @param {object} options - 额外配置项
+     * @returns {Promise<string>} LLM 回复内容
+     */
+    async query(userMessage, systemPrompt = null, options = {}) {
+        if (!userMessage || userMessage.trim() === '') {
+            console.warn('⚠️  [LLM 客户端] 收到空消息，跳过请求');
+            return '您好，请问有什么可以帮助您的？';
+        }
+
+        console.log(`📤 [LLM 客户端] 发送消息: ${userMessage.substring(0, 50)}...`);
+
+        try {
+            // 构建请求 Payload (适配 Nalin/Ollama 格式)
+            const payload = this.buildPayload(userMessage, systemPrompt, options);
+
+            // 发送 POST 请求
+            const response = await axios.post(this.apiUrl, payload, {
+                timeout: this.timeout,
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                // 如果是流式响应，需要特殊处理
+                responseType: options.stream ? 'stream' : 'json',
+            });
+
+            // 解析响应
+            const reply = this.parseResponse(response.data, options);
+            console.log(`📥 [LLM 客户端] 收到回复: ${reply.substring(0, 50)}...`);
+
+            return reply;
+
+        } catch (error) {
+            return this.handleError(error);
+        }
+    }
+
+    /**
+     * 构建 LLM API Payload
+     * @param {string} userMessage
+     * @param {string|null} systemPrompt
+     * @param {object} options
+     * @returns {object}
+     */
+    buildPayload(userMessage, systemPrompt, options) {
+        // 默认系统提示词
+        const defaultSystemPrompt = 
+            '你是一个专业的 WhatsApp 客服助手，请用简洁、友好的方式回复用户。' +
+            '回复应该直接、实用，避免冗长的解释。';
+
+        // 根据不同 LLM API 格式构建 Payload
+        // 这里以 Ollama/Nalin 格式为例
+        const payload = {
+            model: options.model || process.env.LLM_MODEL || 'llama2',
+            prompt: userMessage,
+            system: systemPrompt || defaultSystemPrompt,
+            stream: options.stream || false,
+            options: {
+                temperature: options.temperature || 0.7,
+                top_p: options.top_p || 0.9,
+                max_tokens: options.max_tokens || 500,
+            },
+        };
+
+        return payload;
+    }
+
+    /**
+     * 解析 LLM API 响应
+     * @param {object} data - API 响应数据
+     * @param {object} options - 配置项
+     * @returns {string}
+     */
+    parseResponse(data, options) {
+        // 适配不同 API 格式
+        if (data.response) {
+            // Ollama/Nalin 格式
+            return data.response.trim();
+        } else if (data.choices && data.choices[0]) {
+            // OpenAI 格式
+            return data.choices[0].message?.content?.trim() || data.choices[0].text?.trim();
+        } else if (typeof data === 'string') {
+            // 纯文本响应
+            return data.trim();
+        }
+
+        console.warn('⚠️  [LLM 客户端] 未知的响应格式:', data);
+        return this.fallbackMessage;
+    }
+
+    /**
+     * 错误处理
+     * @param {Error} error
+     * @returns {string}
+     */
+    handleError(error) {
+        if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+            console.error('⏱️  [LLM 客户端] 请求超时');
+            return '抱歉，AI 思考时间过长，请稍后再试。';
+        }
+
+        if (error.code === 'ECONNREFUSED') {
+            console.error('❌ [LLM 客户端] 无法连接到 LLM 服务，请检查宿主机服务是否运行');
+            return '抱歉，AI 服务暂时不可用，请联系管理员。';
+        }
+
+        if (error.response) {
+            console.error(`❌ [LLM 客户端] API 错误 (${error.response.status}):`, error.response.data);
+            return this.fallbackMessage;
+        }
+
+        console.error('❌ [LLM 客户端] 未知错误:', error.message);
+        return this.fallbackMessage;
+    }
+
+    /**
+     * 健康检查：测试 LLM 连接是否正常
+     * @returns {Promise<boolean>}
+     */
+    async healthCheck() {
+        try {
+            console.log('🏥 [LLM 客户端] 执行健康检查...');
+            const testMessage = '你好';
+            const response = await this.query(testMessage, null, { max_tokens: 10 });
+            
+            if (response && response !== this.fallbackMessage) {
+                console.log('✅ [LLM 客户端] 健康检查通过');
+                return true;
+            }
+            
+            console.warn('⚠️  [LLM 客户端] 健康检查失败：响应异常');
+            return false;
+
+        } catch (error) {
+            console.error('❌ [LLM 客户端] 健康检查失败:', error.message);
+            return false;
+        }
+    }
+
+    /**
+     * 设置自定义超时时间
+     * @param {number} timeout - 超时时间（毫秒）
+     */
+    setTimeout(timeout) {
+        this.timeout = timeout;
+        console.log(`⏱️  [LLM 客户端] 超时时间已更新: ${timeout / 1000} 秒`);
+    }
+
+    /**
+     * 设置自定义 Fallback 消息
+     * @param {string} message
+     */
+    setFallbackMessage(message) {
+        this.fallbackMessage = message;
+    }
+}
+
+module.exports = LLMClient;

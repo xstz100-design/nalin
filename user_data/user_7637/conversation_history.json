@@ -1,0 +1,22 @@
+[
+  {
+    "role": "assistant",
+    "content": "Hello, sir, we have sent an email to your address regarding a show event relevant to your industry. Have you received it?"
+  },
+  {
+    "role": "user",
+    "content": "ok"
+  },
+  {
+    "role": "assistant",
+    "content": "You must have been busy!  I sent you some info about the Impact Exhibition, which is happening next month. Are you interested in attending?"
+  },
+  {
+    "role": "user",
+    "content": "yeah"
+  },
+  {
+    "role": "assistant",
+    "content": "That's a quick yes!"
+  }
+]

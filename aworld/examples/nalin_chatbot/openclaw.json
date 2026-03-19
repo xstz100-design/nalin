@@ -1,0 +1,67 @@
+{
+  "gateway": {
+    "bind": "127.0.0.1",
+    "port": 18789,
+    "verbose": true,
+    "auth": {
+      "mode": "password",
+      "password": "nalin2026"
+    }
+  },
+  
+  "agent": {
+    "model": "anthropic/claude-opus-4-5",
+    "backend": "nalin",
+    "nalinUrl": "http://localhost:8002"
+  },
+  
+  "agents": {
+    "defaults": {
+      "workspace": "~/.openclaw/workspace",
+      "thinkingLevel": "medium",
+      "model": "nalin-llama3.1:8b"
+    }
+  },
+  
+  "channels": {
+    "whatsapp": {
+      "enabled": true,
+      "allowFrom": ["*"],
+      "groups": {
+        "*": {
+          "activation": "mention"
+        }
+      }
+    },
+    
+    "telegram": {
+      "enabled": false,
+      "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "allowFrom": ["*"]
+    },
+    
+    "webchat": {
+      "enabled": true
+    }
+  },
+  
+  "nalin": {
+    "apiUrl": "http://localhost:8002",
+    "persona": {
+      "name": "Nalin",
+      "role": "Bangkok flower shop owner",
+      "description": "Friendly, natural, approachable conversation style",
+      "location": "Bangkok, Thailand"
+    },
+    "features": {
+      "qualityControl": true,
+      "humanlikeRegulation": true,
+      "conversationStages": true
+    }
+  },
+  
+  "browser": {
+    "enabled": true,
+    "color": "#FF69B4"
+  }
+}

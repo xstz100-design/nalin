@@ -1,0 +1,22 @@
+{
+  "session_id": "session_customer_001_53cc4f5d_20260121175542",
+  "user_id": "customer_001",
+  "created_at": "2026-01-21T17:55:42.198417",
+  "last_activity": "2026-01-21T18:02:13.661629",
+  "conversation_count": 1,
+  "is_active": true,
+  "metadata": {
+    "preload_config": {
+      "customer_name": "张三",
+      "event_name": "Business Networking",
+      "opening_strategy": "warm_personalized",
+      "mention_invitation": false
+    }
+  },
+  "user_profile": {
+    "name": "张三",
+    "city": null,
+    "industry": null,
+    "relationship_status": "initial_contact"
+  }
+}

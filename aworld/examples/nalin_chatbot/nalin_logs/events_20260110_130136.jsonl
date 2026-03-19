@@ -1,0 +1,2 @@
+{"timestamp": "2026-01-10T13:01:36.088189", "type": "SYSTEM", "level": "INFO", "message": "Nalin Core System initialized", "user_id": null, "component": null, "details": {"log_dir": "nalin_logs"}, "duration_ms": null, "error": null, "error_chain": null}
+{"timestamp": "2026-01-10T13:01:36.089190", "type": "SYSTEM", "level": "INFO", "message": "NalinChatbotSwarm initialized for user alice", "user_id": null, "component": null, "details": {"debug_mode": false}, "duration_ms": null, "error": null, "error_chain": null}

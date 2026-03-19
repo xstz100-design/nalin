@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nalin Admin Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f8f9fa;
+            padding: 20px;
+            color: #212529;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #1a1a1a;
+        }
+        .section {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+        label {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #495057;
+        }
+        input, select, textarea {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 3px;
+            font-size: 14px;
+            transition: border-color 0.15s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #0d6efd;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-primary {
+            background: #0d6efd;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0b5ed7;
+        }
+        .btn-primary:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5c636a;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+            font-size: 12px;
+            padding: 4px 8px;
+        }
+        .btn-danger:hover {
+            background: #bb2d3b;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 3px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .alert-success {
+            background: #d1e7dd;
+            border: 1px solid #badbcc;
+            color: #0f5132;
+        }
+        .alert-error {
+            background: #f8d7da;
+            border: 1px solid #f5c2c7;
+            color: #842029;
+        }
+        .session-list {
+            border-top: 1px solid #e9ecef;
+            margin-top: 15px;
+            padding-top: 15px;
+        }
+        .session-item {
+            padding: 12px;
+            border: 1px solid #e9ecef;
+            border-radius: 3px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+        }
+        .session-info {
+            flex: 1;
+        }
+        .session-id {
+            font-size: 12px;
+            color: #6c757d;
+            font-family: monospace;
+            margin-top: 4px;
+        }
+        .session-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .usage-box {
+            background: #e7f3ff;
+            border: 1px solid #0d6efd;
+            border-radius: 3px;
+            padding: 10px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+        .usage-box code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-family: monospace;
+            color: #d63384;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #0d6efd;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .id-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .warning {
+            font-size: 12px;
+            color: #dc3545;
+            margin-top: 4px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nalin Admin Panel</h1>
+        
+        <!-- Statistics -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalSessions">0</div>
+                <div class="stat-label">Active Sessions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalConversations">0</div>
+                <div class="stat-label">Total Conversations</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="serverStatus">Running</div>
+                <div class="stat-label">Server Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="apiPort">8001</div>
+                <div class="stat-label">API Port</div>
+            </div>
+        </div>
+
+        <!-- Create Session -->
+        <div class="section">
+            <div class="section-title">Create New Session</div>
+            <div id="alert" class="alert"></div>
+            
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label>Customer ID</label>
+                    <div class="id-actions">
+                        <input type="text" id="userId" placeholder="Enter Customer ID" oninput="checkUserId()">
+                        <button class="btn btn-secondary" onclick="generateId()">Generate</button>
+                        <select id="existingUsers" onchange="selectExisting()">
+                            <option value="">Select Existing Customer</option>
+                        </select>
+                    </div>
+                    <div class="warning" id="idWarning"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="name" placeholder="Customer Name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Company</label>
+                    <input type="text" id="company" placeholder="Company Name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email" placeholder="email@example.com">
+                </div>
+                
+                <div class="form-group">
+                    <label>Industry</label>
+                    <select id="industry">
+                        <option value="">Not Specified</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Manufacturing">Manufacturing</option>
+                        <option value="E-commerce">E-commerce</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn btn-primary" id="createBtn" onclick="createSession()" disabled>Create Session</button>
+                <button class="btn btn-secondary" onclick="clearForm()">Clear Form</button>
+            </div>
+        </div>
+
+        <!-- Session List -->
+        <div class="section">
+            <div class="section-title">Session List (<span id="sessionCount">0</span>)</div>
+            <div style="background: #fff3cd; border: 1px solid #ffc107; padding: 12px; border-radius: 3px; margin-bottom: 15px; font-size: 13px;">
+                <strong>Instructions:</strong><br>
+                1. After creating a session, copy the Session ID<br>
+                2. Use POST <code style="background: #fff; padding: 2px 6px; border-radius: 2px;">${API_BASE}/chat</code> to send messages<br>
+                3. Body format: <code style="background: #fff; padding: 2px 6px; border-radius: 2px;">{"session_id": "Session ID", "message": "Your message"}</code>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="loadSessions()">Refresh</button>
+                <button class="btn btn-danger" onclick="clearAllSessions()">Clear All</button>
+            </div>
+            <div class="session-list" id="sessionList">
+                <p style="color: #6c757d; text-align: center; padding: 20px;">No sessions</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let sessions = [];
+        let isLoading = false;
+
+        // Generate ID
+        function generateId() {
+            const timestamp = Date.now().toString(36);
+            const random = Math.random().toString(36).substr(2, 5);
+            document.getElementById('userId').value = 'cust_' + timestamp + '_' + random;
+            checkUserId();
+        }
+
+        // Select existing customer
+        function selectExisting() {
+            const select = document.getElementById('existingUsers');
+            const userId = select.value;
+            if (!userId) return;
+            
+            const session = sessions.find(s => s.user_id === userId);
+            if (session) {
+                document.getElementById('userId').value = session.user_id;
+                document.getElementById('name').value = session.name || '';
+                document.getElementById('company').value = session.company || '';
+                document.getElementById('email').value = session.email || '';
+                document.getElementById('industry').value = session.industry || '';
+                checkUserId();
+            }
+        }
+
+        // Check ID
+        function checkUserId() {
+            const userId = document.getElementById('userId').value.trim();
+            const warning = document.getElementById('idWarning');
+            const btn = document.getElementById('createBtn');
+            
+            if (!userId) {
+                warning.style.display = 'none';
+                btn.disabled = true;
+                return;
+            }
+            
+            if (sessions.some(s => s.user_id === userId)) {
+                warning.textContent = 'This ID already exists';
+                warning.style.display = 'block';
+                btn.disabled = true;
+                return;
+            }
+            
+            if (!/^[a-zA-Z0-9_-]+$/.test(userId)) {
+                warning.textContent = 'ID can only contain letters, numbers, underscores, and hyphens';
+                warning.style.display = 'block';
+                btn.disabled = true;
+                return;
+            }
+            
+            warning.style.display = 'none';
+            btn.disabled = false;
+        }
+
+        // Create session
+        async function createSession() {
+            if (isLoading) return;
+            
+            const userId = document.getElementById('userId').value.trim();
+            const name = document.getElementById('name').value.trim();
+            const company = document.getElementById('company').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const industry = document.getElementById('industry').value;
+            
+            const btn = document.getElementById('createBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+            isLoading = true;
+            
+            try {
+                const response = await fetch(`${API_BASE}/sessions/create`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        customer_name: name || undefined,
+                        company: company || undefined,
+                        email: email || undefined,
+                        industry: industry || undefined,
+                        preload_template: 'general'
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Creation failed');
+                }
+                
+                showAlert('Session created successfully', 'success');
+                clearForm();
+                await loadSessions();
+                
+            } catch (error) {
+                showAlert(error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Session';
+                isLoading = false;
+            }
+        }
+
+        // Load session list
+        async function loadSessions() {
+            try {
+                const response = await fetch(`${API_BASE}/sessions/list`);
+                if (response.ok) {
+                    const data = await response.json();
+                    sessions = data.sessions || [];
+                    renderSessions();
+                    updateStats();
+                    updateSelect();
+                }
+            } catch (error) {
+                console.error('Load failed:', error);
+            }
+        }
+
+        // Render sessions
+        function renderSessions() {
+            const list = document.getElementById('sessionList');
+            const count = document.getElementById('sessionCount');
+            count.textContent = sessions.length;
+            
+            if (sessions.length === 0) {
+                list.innerHTML = '<p style="color: #6c757d; text-align: center; padding: 20px;">No sessions</p>';
+                return;
+            }
+            
+            list.innerHTML = sessions.map(s => `
+                <div class="session-item">
+                    <div class="session-info">
+                        <strong>${s.name}</strong> - ${s.company}
+                        <div class="session-id">Customer ID: ${s.user_id} | Session ID: ${s.session_id}</div>
+                        <div class="usage-box">
+                            <strong>How to chat with this customer:</strong><br>
+                            POST <code>${API_BASE}/chat</code><br>
+                            Body: <code>{"session_id": "${s.session_id}", "message": "Your message"}</code>
+                        </div>
+                    </div>
+                    <div class="session-actions">
+                        <button class="btn btn-secondary" onclick="copySessionId('${s.session_id}')">Copy Session ID</button>
+                        <button class="btn btn-danger" onclick="deleteSession('${s.user_id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Copy session ID
+        function copySessionId(sessionId) {
+            navigator.clipboard.writeText(sessionId).then(() => {
+                showAlert('Session ID copied to clipboard', 'success');
+            }).catch(() => {
+                prompt('Copy Session ID:', sessionId);
+            });
+        }
+
+        // Delete session
+        async function deleteSession(userId) {
+            if (!confirm('Are you sure you want to delete this session?')) return;
+            
+            try {
+                await fetch(`${API_BASE}/sessions/${userId}/close`, {method: 'POST'});
+                showAlert('Session deleted', 'success');
+                await loadSessions();
+            } catch (error) {
+                showAlert('Delete failed', 'error');
+            }
+        }
+
+        // Clear all
+        async function clearAllSessions() {
+            if (!confirm('Are you sure you want to clear all sessions?')) return;
+            
+            try {
+                await Promise.all(sessions.map(s => 
+                    fetch(`${API_BASE}/sessions/${s.user_id}/close`, {method: 'POST'})
+                ));
+                showAlert('All sessions cleared', 'success');
+                await loadSessions();
+            } catch (error) {
+                showAlert('Clear failed', 'error');
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('totalSessions').textContent = sessions.length;
+            const totalConv = sessions.reduce((sum, s) => sum + (s.conversation_count || 0), 0);
+            document.getElementById('totalConversations').textContent = totalConv;
+        }
+
+        // Update dropdown
+        function updateSelect() {
+            const select = document.getElementById('existingUsers');
+            select.innerHTML = '<option value="">Select Existing Customer</option>';
+            sessions.forEach(s => {
+                const option = document.createElement('option');
+                option.value = s.user_id;
+                option.textContent = `${s.name} (${s.user_id})`;
+                select.appendChild(option);
+            });
+        }
+
+        // Clear form
+        function clearForm() {
+            document.getElementById('userId').value = '';
+            document.getElementById('name').value = '';
+            document.getElementById('company').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('industry').value = '';
+            document.getElementById('existingUsers').value = '';
+            checkUserId();
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.className = 'alert alert-' + type;
+            alert.textContent = message;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 3000);
+        }
+
+        // Initialize
+        loadSessions();
+        setInterval(loadSessions, 10000); // Auto refresh every 10 seconds
+        
+        // Display API base URL
+        console.log('API Base URL:', API_BASE);
+        console.log('Chat Endpoint:', API_BASE + '/chat');
+    </script>
+</body>
+</html>

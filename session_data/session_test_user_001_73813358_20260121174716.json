@@ -1,0 +1,22 @@
+{
+  "session_id": "session_test_user_001_73813358_20260121174716",
+  "user_id": "test_user_001",
+  "created_at": "2026-01-21T17:47:16.366101",
+  "last_activity": "2026-01-21T17:47:42.878027",
+  "conversation_count": 1,
+  "is_active": true,
+  "metadata": {
+    "preload_config": {
+      "customer_name": "测试客户",
+      "event_name": "Business Networking",
+      "opening_strategy": "warm_personalized",
+      "mention_invitation": false
+    }
+  },
+  "user_profile": {
+    "name": "测试客户",
+    "city": null,
+    "industry": null,
+    "relationship_status": "initial_contact"
+  }
+}

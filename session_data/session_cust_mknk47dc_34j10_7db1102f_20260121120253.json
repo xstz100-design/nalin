@@ -1,0 +1,22 @@
+{
+  "session_id": "session_cust_mknk47dc_34j10_7db1102f_20260121120253",
+  "user_id": "cust_mknk47dc_34j10",
+  "created_at": "2026-01-21T12:02:53.248778",
+  "last_activity": "2026-01-21T12:02:53.248778",
+  "conversation_count": 0,
+  "is_active": true,
+  "metadata": {
+    "preload_config": {
+      "customer_name": null,
+      "event_name": "Business Networking",
+      "opening_strategy": "casual_friendly",
+      "mention_invitation": false
+    }
+  },
+  "user_profile": {
+    "name": null,
+    "city": null,
+    "industry": null,
+    "relationship_status": "initial_contact"
+  }
+}

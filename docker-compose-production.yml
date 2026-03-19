@@ -1,0 +1,278 @@
+version: "3.9"
+
+services:
+  # ========================================================================
+  # Redis (消息缓存 + 会话存储)
+  # ========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: aworld-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --appendfsync everysec
+    networks:
+      - aworld_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "description=Redis 缓存服务"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================================================
+  # PostgreSQL (主数据库 - 消息、会话、用户档案)
+  # ========================================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: aworld-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: nalin_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init.sql  # 初始化脚本
+    networks:
+      - aworld_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "description=PostgreSQL 数据库"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ========================================================================
+  # Nginx (负载均衡器 - 单一入口)
+  # ========================================================================
+  nginx:
+    image: nginx:alpine
+    container_name: aworld-nginx
+    ports:
+      - "8001:80"  # 外部端口
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - nalin-instance-1
+      - nalin-instance-2
+      - nalin-instance-3
+    networks:
+      - aworld_network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "description=Nginx 负载均衡器"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  # ========================================================================
+  # Nalin AI 实例 1 (端口 8002)
+  # ========================================================================
+  nalin-instance-1:
+    build:
+      context: ./aworld/examples/nalin_chatbot
+      dockerfile: Dockerfile
+    container_name: aworld-nalin-1
+    environment:
+      INSTANCE_ID: instance_1
+      NALIN_PORT: 8002
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/nalin_db
+      PYTHONUNBUFFERED: 1
+    ports:
+      - "8002:8002"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - aworld_network
+    volumes:
+      - ./aworld/examples/nalin_chatbot:/app
+      - nalin_logs_1:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "instance=nalin"
+      - "instance_id=1"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ========================================================================
+  # Nalin AI 实例 2 (端口 8003)
+  # ========================================================================
+  nalin-instance-2:
+    build:
+      context: ./aworld/examples/nalin_chatbot
+      dockerfile: Dockerfile
+    container_name: aworld-nalin-2
+    environment:
+      INSTANCE_ID: instance_2
+      NALIN_PORT: 8003
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/nalin_db
+      PYTHONUNBUFFERED: 1
+    ports:
+      - "8003:8003"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - aworld_network
+    volumes:
+      - ./aworld/examples/nalin_chatbot:/app
+      - nalin_logs_2:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "instance=nalin"
+      - "instance_id=2"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ========================================================================
+  # Nalin AI 实例 3 (端口 8004)
+  # ========================================================================
+  nalin-instance-3:
+    build:
+      context: ./aworld/examples/nalin_chatbot
+      dockerfile: Dockerfile
+    container_name: aworld-nalin-3
+    environment:
+      INSTANCE_ID: instance_3
+      NALIN_PORT: 8004
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/nalin_db
+      PYTHONUNBUFFERED: 1
+    ports:
+      - "8004:8004"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - aworld_network
+    volumes:
+      - ./aworld/examples/nalin_chatbot:/app
+      - nalin_logs_3:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "instance=nalin"
+      - "instance_id=3"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+  # ========================================================================
+  # Clawbot (WhatsApp 消息队列)
+  # ========================================================================
+  clawbot:
+    image: node:18-alpine
+    container_name: aworld-clawbot
+    working_dir: /app
+    command: node clawbot_integrated_launcher.js
+    environment:
+      NALIN_API_URL: http://nginx:80/chat
+      REDIS_URL: redis://redis:6379
+      CLAWBOT_PORT: 3000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      - nginx
+      - redis
+    networks:
+      - aworld_network
+    volumes:
+      - ./:/app:ro
+      - clawbot_queue:/app/queue_data
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    labels:
+      - "description=Clawbot WhatsApp 集成"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+# ========================================================================
+# 网络
+# ========================================================================
+networks:
+  aworld_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ========================================================================
+# 数据卷
+# ========================================================================
+volumes:
+  redis_data:
+    driver: local
+  postgres_data:
+    driver: local
+  nginx_logs:
+    driver: local
+  nalin_logs_1:
+    driver: local
+  nalin_logs_2:
+    driver: local
+  nalin_logs_3:
+    driver: local
+  clawbot_queue:
+    driver: local

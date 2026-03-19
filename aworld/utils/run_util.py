@@ -1,0 +1,233 @@
+# coding: utf-8
+# Copyright (c) 2025 inclusionAI.
+import asyncio
+import uuid
+from typing import Any, List, Dict
+
+from aworld.agents.llm_agent import Agent
+from aworld.config import RunConfig
+from aworld.config.conf import TaskConfig
+from aworld.core.common import ActionModel
+from aworld.core.context.base import Context
+from aworld.core.event.base import Message, TopicType
+from aworld.core.task import Task, TaskResponse
+from aworld.logs.util import logger
+from aworld.output.outputs import Outputs
+from aworld.runners.utils import choose_runners, execute_runner
+from aworld.utils.common import sync_exec
+
+
+async def exec_tool(tool_name: str,
+                    action_name: str,
+                    params: dict,
+                    agent_name: str,
+                    context: Context,
+                    sub_task: bool = False,
+                    outputs: Outputs = None,
+                    task_group_id: str = None) -> TaskResponse:
+    """Utility method for executing a tool in a task-oriented manner.
+
+    Args:
+        tool_name: Name of tool, required.
+        action_name: Action name of tool, required.
+        params: Tool params, required.
+        agent_name: Agent name, required, can be empty.
+        context: Context in the runtime, required.
+        sub_task: Is it a subtask with the main task set to False.
+        outputs: The same outputs instance, required in subtask.
+        task_group_id: ID of group of task.
+    """
+    actions = [ActionModel(tool_name=tool_name, action_name=action_name, params=params, agent_name=agent_name)]
+    task = Task(input=actions,
+                context=context,
+                is_sub_task=sub_task,
+                group_id=task_group_id,
+                session_id=context.session_id)
+    if outputs:
+        task.outputs = outputs
+    runners = await choose_runners([task], agent_oriented=False)
+    res = await execute_runner(runners, RunConfig(reuse_process=True))
+    resp: TaskResponse = res.get(task.id)
+    return resp
+
+
+async def exec_agent(question: Any,
+                     agent: Agent,
+                     context: Context,
+                     sub_task: bool = False,
+                     outputs: Outputs = None,
+                     task_group_id: str = None,
+                     task_conf: TaskConfig = None) -> TaskResponse:
+    """Utility method for executing an agent in a task-oriented manner.
+
+    Args:
+        question: Problems handled by agents.
+        agent: Defined intelligent agents that solve specific problems.
+        context: Context in the runtime.
+        sub_task: Is it a subtask with the main task set to False.
+        outputs: The same outputs instance.
+        task_group_id: ID of group of task.
+        task_conf: Task config.
+    """
+    task_id = uuid.uuid1().hex
+    info_dict = context.agent_info.get(agent.id(), {})
+    use_new_agent = info_dict.get("use_new_agent")
+    if use_new_agent:
+        override = {}
+        if info_dict.get("agent_name"):
+            # unique agent_name
+            override['name'] = info_dict.get("agent_name")
+        if info_dict.get("agent_id"):
+            # not new_id or new_id is True, will use the difference agent id
+            override["agent_id"] = info_dict.get("agent_id")
+
+        agent = Agent.from_dict(await Agent.to_dict(agent, override=override))
+
+    context_info = context.context_info.get(agent.id(), {})
+    session_id = context_info.get("session_id") or context.session_id
+    if context_info.get("use_new_context"):
+        context = context.deep_copy()
+
+    task = Task(id=task_id,
+                input=question,
+                agent=agent,
+                context=context,
+                is_sub_task=sub_task,
+                group_id=task_group_id,
+                session_id=session_id,
+                conf=task_conf)
+    if outputs:
+        task.outputs = outputs
+    runners = await choose_runners([task])
+    res = await execute_runner(runners, RunConfig(reuse_process=True))
+    resp: TaskResponse = res.get(task.id)
+    return resp
+
+
+async def exec_agents(questions: List[Any],
+                      agents: List[Agent],
+                      context: Context,
+                      sub_task: bool = False,
+                      outputs: Outputs = None,
+                      task_group_id: str = None,
+                      task_conf: TaskConfig = None) -> List[ActionModel]:
+    """Execute the agent list with the questions, using asyncio.
+
+    Args:
+        questions: Problems handled by agents.
+        agents: Defined intelligent agents that solve specific problem.
+        context: Context in the runtime.
+        sub_task: Is it a subtask with the main task set to False.
+        outputs: The same outputs instance.
+        task_group_id: ID of group of task.
+        task_conf: Task config.
+    """
+    tasks = []
+    if agents:
+        for idx, agent in enumerate(agents):
+            tasks.append(asyncio.create_task(
+                exec_agent(questions[idx], agent, context, sub_task=sub_task, outputs=outputs,
+                           task_group_id=task_group_id, task_conf=task_conf)))
+
+    results = await asyncio.gather(*tasks)
+    res = []
+    for idx, result in enumerate(results):
+        if result.success:
+            con = result.answer
+        else:
+            con = result.msg
+        res.append(ActionModel(agent_name=agents[idx].id(), policy_info=con))
+    return res
+
+
+async def exec_process_agents(question: Any,
+                              agents: List[Agent],
+                              context: Context,
+                              sub_task: bool = False,
+                              task_group_id: str = None):
+    """Execute the agent list with the same question, using new process.
+
+    NOTE: Mixing coroutines and processes may lead to unknown issues.
+
+    Args:
+        question: Problems handled by agents.
+        agents: Defined intelligent agents that solve specific problem.
+        context: Context in the runtime.
+        sub_task: Is it a subtask with the main task set to False.
+        task_group_id: ID of group of task.
+    """
+    tasks = []
+    agent_map = {}
+    if agents:
+        for agent in agents:
+            task = Task(input=question, agent=agent, context=context, is_sub_task=sub_task, group_id=task_group_id)
+            agent_map[task.id] = agent.id()
+            tasks.append(task)
+
+    if not tasks:
+        raise RuntimeError("no task need to run.")
+
+    runners = await choose_runners(tasks)
+    results = await execute_runner(runners, RunConfig(reuse_process=True))
+
+    res = []
+    for key, result in results.items():
+        res.append(ActionModel(agent_name=agent_map[key], policy_info=result))
+    return res
+
+
+async def exec_tasks(tasks: List[Task], run_conf: RunConfig = RunConfig()) -> Dict[str, TaskResponse]:
+    final_tasks = []
+    # task list sequence-dependent execution
+    if run_conf and run_conf.sequence_dependent:
+        return await serial_exec_tasks(tasks=tasks, run_conf=run_conf)
+
+    for task in tasks:
+        if not task.group_id:
+            task.group_id = uuid.uuid4().hex
+        final_tasks.append(task)
+    runners = await choose_runners(final_tasks)
+    return await execute_runner(runners, run_conf)
+
+
+async def serial_exec_tasks(tasks: List[Task], run_conf: RunConfig = RunConfig()) -> Dict[str, TaskResponse]:
+    res = {}
+    task_input = tasks[0].input
+    for task in tasks:
+        task.input = task_input
+        runners = await choose_runners([task])
+        res = await execute_runner(runners, run_conf)
+        result: TaskResponse = res.get(task.id)
+        if result.success:
+            task_input = result.answer
+        else:
+            task_input = result.msg
+    return res
+
+
+async def streaming_exec_task(task: Task, run_conf: RunConfig = RunConfig()):
+    task_id = task.id
+    runners = await choose_runners([task])
+    runner = runners[0]
+    streaming_queue = runner.event_mng.streaming_eventbus
+    stream_task = asyncio.create_task(execute_runner(runners, run_conf))
+    stream_task.add_done_callback(lambda _: sync_exec(streaming_queue.done, task_id))
+
+    def is_task_end_msg(msg: Message):
+        return msg and isinstance(msg, Message) and msg.topic == TopicType.TASK_RESPONSE
+
+    # Receive the messages from the streaming queue
+    try:
+        while True:
+            streaming_msg = await streaming_queue.get(task_id)
+            yield streaming_msg
+
+            # End the loop when receiving end signal
+            if is_task_end_msg(streaming_msg):
+                break
+
+    except asyncio.TimeoutError:
+        logger.warning(f"Streaming queue timeout for task {task.id}")
+    except Exception as e:
+        logger.error(f"Error reading from streaming queue: {e}")
+        raise

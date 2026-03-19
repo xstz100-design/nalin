@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nalin预设管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #eee;
+        }
+        .section:last-child {
+            border-bottom: none;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        .required {
+            color: #e74c3c;
+        }
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .alert-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .alert-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .alert-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .preview {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            border-left: 3px solid #4CAF50;
+            font-style: italic;
+            color: #333;
+            margin-top: 10px;
+            display: none;
+        }
+        .session-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .session-item {
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        .session-item strong {
+            color: #333;
+        }
+        .session-id {
+            font-family: monospace;
+            font-size: 11px;
+            color: #999;
+        }
+        .delete-btn {
+            float: right;
+            padding: 4px 8px;
+            background: #ff5252;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .delete-btn:hover {
+            background: #ff1744;
+        }
+        .id-warning {
+            display: none;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 5px;
+            font-size: 13px;
+            color: #856404;
+        }
+        .template-select {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .template-btn {
+            padding: 10px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .template-btn:hover {
+            border-color: #4CAF50;
+        }
+        .template-btn.active {
+            border-color: #4CAF50;
+            background: #f0f8f0;
+        }
+        small {
+            color: #999;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Nalin客户预设</h1>
+
+        <!-- 警告提示 -->
+        <div id="mainAlert"></div>
+
+        <!-- 客户信息 -->
+        <div class="section">
+            <label>客户ID <span class="required">*</span></label>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <input type="text" id="userId" placeholder="例如: cust001" oninput="checkUserId()" style="flex: 1;">
+                <button type="button" onclick="generateId()" style="padding: 10px 15px; background: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap;">自动生成</button>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <select id="existingUsers" onchange="selectExistingUser()" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                    <option value="">或选择已有客户...</option>
+                </select>
+            </div>
+            <div id="idWarning" class="id-warning"></div>
+            <small>唯一标识，用于匹配CRM系统。可自动生成或选择已有客户。</small>
+
+            <label>姓名</label>
+            <input type="text" id="name" placeholder="例如: Rajesh Kumar" oninput="updatePreview()">
+
+            <label>公司</label>
+            <input type="text" id="company" placeholder="例如: TechVision India" oninput="updatePreview()">
+
+            <label>邮箱</label>
+            <input type="email" id="email" placeholder="例如: rajesh@company.com" oninput="updatePreview()">
+
+            <label>行业</label>
+            <select id="industry" onchange="updatePreview()">
+                <option value="">未知</option>
+                <option value="Technology">科技</option>
+                <option value="Manufacturing">制造业</option>
+                <option value="E-commerce">电商</option>
+                <option value="Finance">金融</option>
+                <option value="Other">其他</option>
+            </select>
+        </div>
+
+        <!-- 预览 -->
+        <div id="preview" class="preview"></div>
+
+        <!-- 创建按钮 -->
+        <button class="btn" id="createBtn" onclick="createSession()" disabled>创建会话</button>
+
+        <!-- 已创建会话 -->
+        <div class="section" style="margin-top: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <label style="margin: 0;">已创建会话 (<span id="sessionCount">0</span>)</label>
+                <button type="button" onclick="clearAllSessions()" style="padding: 6px 12px; background: #f44336; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">清空全部</button>
+            </div>
+            <div id="sessionList" class="session-list">
+                <p style="color: #999; text-align: center; padding: 20px;">暂无会话</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API配置
+        const API_BASE_URL = window.location.origin;
+        let sessions = [];
+        let isLoading = false;
+        
+        // 生成客户ID
+        function generateId() {
+            const timestamp = Date.now().toString(36);
+            const random = Math.random().toString(36).substr(2, 5);
+            const id = 'cust_' + timestamp + '_' + random;
+            document.getElementById('userId').value = id;
+            checkUserId();
+            updatePreview();
+        }
+        
+        // 选择已有客户
+        function selectExistingUser() {
+            const select = document.getElementById('existingUsers');
+            const userId = select.value;
+            
+            if (!userId) return;
+            
+            const session = sessions.find(s => s.user_id === userId);
+            if (session) {
+                // 填充客户信息
+                document.getElementById('userId').value = session.user_id;
+                document.getElementById('name').value = session.name || '';
+                document.getElementById('company').value = session.company || '';
+                document.getElementById('email').value = session.email || '';
+                document.getElementById('industry').value = session.industry || '';
+                
+                checkUserId();
+                updatePreview();
+            }
+        }
+        
+        function getTemplateLabel(template) {
+            const labels = {
+                'digitech': 'DigiTech',
+                'wedding': '婚礼',
+                'cold': '陌生'
+            };
+            return labels[template] || template;
+        }
+        
+        // 更新已有客户下拉框
+        function updateExistingUsersSelect() {
+            const select = document.getElementById('existingUsers');
+            const currentValue = select.value;
+            
+            select.innerHTML = '<option value="">或选择已有客户...</option>';
+            
+            // 按时间倒序排列
+            const sortedSessions = [...sessions].sort((a, b) => 
+                new Date(b.created_at) - new Date(a.created_at)
+            );
+            
+            sortedSessions.forEach(s => {
+                const option = document.createElement('option');
+                option.value = s.user_id;
+                option.textContent = `${s.name} (${s.user_id}) - ${s.company}`;
+                select.appendChild(option);
+            });
+            
+            if (currentValue) {
+                select.value = currentValue;
+            }
+        }
+        
+        // 删除单个会话
+        async function deleteSession(userId) {
+            if (!confirm(`确定要删除客户 ${userId} 的会话吗？`)) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/sessions/${userId}/close`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    showAlert('会话已删除', 'success');
+                    await loadSessions();
+                } else {
+                    // 后端删除失败，尝试本地删除
+                    sessions = sessions.filter(s => s.user_id !== userId);
+                    localStorage.setItem('nalin_sessions', JSON.stringify(sessions));
+                    renderSessions();
+                    updateExistingUsersSelect();
+                    showAlert('会话已删除（仅本地）', 'success');
+                }
+            } catch (error) {
+                console.error('删除会话失败:', error);
+                // 降级到本地删除
+                sessions = sessions.filter(s => s.user_id !== userId);
+                localStorage.setItem('nalin_sessions', JSON.stringify(sessions));
+                renderSessions();
+                updateExistingUsersSelect();
+                showAlert('会话已删除（仅本地）', 'success');
+            }
+        }
+        
+        // 清空所有会话
+        async function clearAllSessions() {
+            if (!confirm('确定要清空所有会话吗？此操作不可恢复！')) return;
+            
+            try {
+                // 逐个删除所有会话
+                const deletePromises = sessions.map(s => 
+                    fetch(`${API_BASE_URL}/sessions/${s.user_id}/close`, { method: 'POST' })
+                        .catch(err => console.error(`删除${s.user_id}失败:`, err))
+                );
+                
+                await Promise.all(deletePromises);
+                
+                sessions = [];
+                localStorage.setItem('nalin_sessions', JSON.stringify(sessions));
+                renderSessions();
+                updateExistingUsersSelect();
+                showAlert('所有会话已清空', 'success');
+            } catch (error) {
+                console.error('清空会话失败:', error);
+                showAlert('清空失败: ' + error.message, 'error');
+            }
+        }
+        
+        // 检查客户ID
+        function checkUserId() {
+            const userId = document.getElementById('userId').value.trim();
+            const warning = document.getElementById('idWarning');
+            
+            if (!userId) {
+                warning.style.display = 'none';
+                checkForm();
+                return;
+            }
+            
+            // 检查是否已存在
+            const exists = sessions.some(s => s.user_id === userId);
+            if (exists) {
+                warning.textContent = '⚠️ 该客户ID已存在！请使用不同的ID或删除旧会话。';
+                warning.style.display = 'block';
+                document.getElementById('createBtn').disabled = true;
+                return;
+            }
+            
+            // 检查格式
+            if (!/^[a-zA-Z0-9_-]+$/.test(userId)) {
+                warning.textContent = '⚠️ ID只能包含字母、数字、下划线和连字符';
+                warning.style.display = 'block';
+                document.getElementById('createBtn').disabled = true;
+                return;
+            }
+            
+            warning.style.display = 'none';
+            checkForm();
+        }
+
+        // 检查用户ID
+        function checkUserId() {
+            const userId = document.getElementById('userId').value.trim();
+            const warning = document.getElementById('idWarning');
+            
+            if (!userId) {
+                warning.style.display = 'none';
+                checkForm();
+                return;
+            }
+            
+            // 检查是否已存在
+            const exists = sessions.some(s => s.user_id === userId);
+            if (exists) {
+                warning.textContent = '⚠️ 该客户ID已存在！请使用不同的ID或删除旧会话。';
+                warning.style.display = 'block';
+                document.getElementById('createBtn').disabled = true;
+                return;
+            }
+            
+            // 检查格式
+            if (!/^[a-zA-Z0-9_-]+$/.test(userId)) {
+                warning.textContent = '⚠️ ID只能包含字母、数字、下划线和连字符';
+                warning.style.display = 'block';
+                document.getElementById('createBtn').disabled = true;
+                return;
+            }
+            
+            warning.style.display = 'none';
+            checkForm();
+        }
+
+        // 更新预览
+        function updatePreview() {
+            const name = document.getElementById('name').value;
+            const company = document.getElementById('company').value;
+            const preview = document.getElementById('preview');
+            
+            // 生成通用的开场白预览
+            let message = `Hi${name ? ' ' + name : ''}! 😊 I'm Nalin from Bangkok.`;
+            if (company) {
+                message += ` I noticed you're from ${company}.`;
+            }
+            
+            preview.textContent = '预览开场白: ' + message;
+            preview.style.display = 'block';
+            
+            checkForm();
+        }
+
+        // 检查表单
+        function checkForm() {
+            const userId = document.getElementById('userId').value.trim();
+            const btn = document.getElementById('createBtn');
+            const warning = document.getElementById('idWarning');
+            
+            btn.disabled = !userId || warning.style.display === 'block';
+        }
+
+        // 创建会话
+        async function createSession() {
+            if (isLoading) return;
+            
+            const userId = document.getElementById('userId').value.trim();
+            const name = document.getElementById('name').value.trim();
+            const company = document.getElementById('company').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const industry = document.getElementById('industry').value;
+            
+            // 再次检查ID
+            if (sessions.some(s => s.user_id === userId)) {
+                showAlert('该客户ID已存在！', 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('createBtn');
+            btn.disabled = true;
+            btn.textContent = '创建中...';
+            isLoading = true;
+            
+            try {
+                // 调用后端API创建会话
+                const response = await fetch(`${API_BASE_URL}/sessions/create`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        customer_name: name || undefined,
+                        company: company || undefined,
+                        email: email || undefined,
+                        industry: industry || undefined,
+                        preload_template: 'general'  // 使用通用模板
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '创建会话失败');
+                }
+                
+                const result = await response.json();
+                
+                showAlert(`✅ 会话创建成功！客户ID: ${userId}`, 'success');
+                
+                // 重新加载会话列表
+                await loadSessions();
+                
+                // 清空表单
+                document.getElementById('userId').value = '';
+                document.getElementById('name').value = '';
+                document.getElementById('company').value = '';
+                document.getElementById('email').value = '';
+                document.getElementById('industry').value = '';
+                document.getElementById('preview').style.display = 'none';
+                document.getElementById('existingUsers').value = '';
+                checkUserId();
+                
+            } catch (error) {
+                console.error('创建会话失败:', error);
+                showAlert('❌ ' + error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '创建会话';
+                isLoading = false;
+            }
+        }
+
+        // 从后端加载会话列表
+        async function loadSessions() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/sessions/list`);
+                if (response.ok) {
+                    const data = await response.json();
+                    sessions = data.sessions || [];
+                    renderSessions();
+                    updateExistingUsersSelect();
+                } else {
+                    console.warn('无法加载会话列表，使用本地缓存');
+                    // 降级到LocalStorage
+                    sessions = JSON.parse(localStorage.getItem('nalin_sessions') || '[]');
+                    renderSessions();
+                    updateExistingUsersSelect();
+                }
+            } catch (error) {
+                console.error('加载会话失败:', error);
+                // 降级到LocalStorage
+                sessions = JSON.parse(localStorage.getItem('nalin_sessions') || '[]');
+                renderSessions();
+                updateExistingUsersSelect();
+            }
+        }
+        
+        // 渲染会话列表
+        function renderSessions() {
+            const list = document.getElementById('sessionList');
+            const count = document.getElementById('sessionCount');
+            
+            count.textContent = sessions.length;
+            
+            if (sessions.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">暂无会话</p>';
+                return;
+            }
+            
+            list.innerHTML = sessions.map(s => `
+                <div class="session-item">
+                    <button class="delete-btn" onclick="deleteSession('${s.user_id}')">删除</button>
+                    <strong>${s.name}</strong> - ${s.company}
+                    <br>
+                    <span class="session-id">ID: ${s.user_id} | 会话: ${s.session_id.substr(0, 20)}...</span>
+                    <br>
+                    <small>创建: ${new Date(s.created_at).toLocaleString('zh-CN')}</small>
+                </div>
+            `).join('');
+        }
+
+        // 显示提示
+        function showAlert(message, type) {
+            const alert = document.getElementById('mainAlert');
+            alert.className = 'alert alert-' + type;
+            alert.textContent = message;
+            alert.style.display = 'block';
+            
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        // 初始化
+        loadSessions();
+    </script>
+</body>
+</html>

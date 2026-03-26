@@ -15,8 +15,7 @@ class NalinDirectorAgent(Agent):
                 llm_provider="gemini",
                 llm_model_name="gemini-2.5-pro",
                 llm_temperature=0.5, # Director agent can use lower temperature for more stable decisions
-                llm_api_key="AIzaSyAdhetcRTWQCgRivMe977cfdP215TgIhDo"
-            ),
+                llm_api_key=""
             name=name,
             system_prompt="""You are Nalin's Director Agent - a Strategic Command Center for sophisticated relationship building.
 
